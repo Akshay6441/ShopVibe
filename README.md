@@ -54,18 +54,21 @@ git clone https://github.com/Akshay6441/ShopVibe.git
 cd ShopVibe
 
 # Copy environment variables
-cp .env.example .env
+cp backend/.env.example backend/.env
 
 # Start all services
 docker compose up --build
 ```
 
-The app will be available at `http://localhost:3000`, with the API at `http://localhost:8000`.
+The app will be available at `http://localhost`, with the API at `http://localhost:8001`.
 
 ### Running Tests
 
 ```bash
-pytest --cov=app tests/
+# needs a running PostgreSQL; set DATABASE_URL to point at it
+cd backend
+pip install -r requirements.txt
+pytest
 ```
 
 ## 📸 Screenshots

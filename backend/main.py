@@ -1,3 +1,4 @@
+# ruff: noqa: E402  (imports must follow the sys.path setup below)
 import os
 import sys
 

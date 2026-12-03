@@ -27,10 +27,6 @@ os.environ.setdefault("SF_LOGIN_URL", "")
 os.environ.setdefault("SF_INSTANCE_URL", "")
 
 # NOW import app modules (after env vars are set)
-import pytest                                # noqa: E402
-from fastapi.testclient import TestClient    # noqa: E402
-from sqlalchemy.orm import sessionmaker      # noqa: E402
-from sqlalchemy import text as _sql          # noqa: E402
 
 from database import Base, get_db, engine   # noqa: E402
 from main import app                         # noqa: E402
@@ -52,14 +48,14 @@ def setup_db():
     is_postgres = "postgresql" in DATABASE_URL or "postgres" in DATABASE_URL
     if is_postgres:
         _CREATE_ENUMS = """
-DO $ BEGIN
+DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'userrole') THEN
         CREATE TYPE userrole AS ENUM ('customer', 'admin');
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'orderstatus') THEN
         CREATE TYPE orderstatus AS ENUM ('pending', 'processing', 'shipped', 'delivered', 'cancelled');
     END IF;
-END $;
+END $$;
 """
         with engine.connect() as conn:
             conn.execute(_sql(_CREATE_ENUMS))
