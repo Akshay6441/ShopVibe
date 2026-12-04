@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { getMe, login as loginUser, register as registerUser, updateMe } from '../api/auth';
+import { getMe, login as loginUser, register as registerUser } from '../api/auth';
 
 const AuthContext = createContext(null);
 
@@ -29,8 +29,9 @@ export const AuthProvider = ({ children }) => {
     }
     getMe()
       .then((res) => {
-        setUser(res.data.user);
-        localStorage.setItem('user', JSON.stringify(res.data.user));
+        // /api/auth/me returns the user object itself, not { user }
+        setUser(res.data);
+        localStorage.setItem('user', JSON.stringify(res.data));
       })
       .catch(() => {
         localStorage.removeItem('token');
@@ -52,11 +53,10 @@ export const AuthProvider = ({ children }) => {
   const register = async (name, email, password) =>
     persist(await registerUser({ name, email, password }));
 
-  const updateUser = async (data) => {
-    const res = await updateMe(data);
-    localStorage.setItem('user', JSON.stringify(res.data.user));
-    setUser(res.data.user);
-    return res;
+  // Store a user the API has already saved (ProfilePage calls updateMe itself)
+  const updateUser = (updated) => {
+    localStorage.setItem('user', JSON.stringify(updated));
+    setUser(updated);
   };
 
   const logout = () => {
