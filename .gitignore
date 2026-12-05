@@ -39,3 +39,6 @@ npm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Output of scripts/import_dummyjson.py
+import_preview/

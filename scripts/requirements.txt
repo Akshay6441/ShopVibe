@@ -1,0 +1,4 @@
+# Local-only tooling for scripts/import_dummyjson.py (not deployed)
+rembg[cpu]
+pillow
+requests
