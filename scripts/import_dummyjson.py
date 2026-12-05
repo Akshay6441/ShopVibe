@@ -80,7 +80,7 @@ def read_image(url, allow_file):
 
 
 def cut_out(image, session):
-    """Remove the background, crop to the object and centre it on a square canvas."""
+    """Remove the background, crop to the object and stand it on the floor line of a square canvas."""
     from rembg import remove
 
     # Flatten any existing transparency onto white so the model sees a normal photo.
@@ -99,7 +99,7 @@ def cut_out(image, session):
     size = (max(1, round(result.width * scale)), max(1, round(result.height * scale)))
     result = result.resize(size, Image.LANCZOS)
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    canvas.alpha_composite(result, ((CANVAS - size[0]) // 2, (CANVAS - size[1]) // 2))
+    canvas.alpha_composite(result, ((CANVAS - size[0]) // 2, CANVAS - PADDING - size[1]))
     return canvas, coverage < 0.03 or coverage > 0.9
 
 
@@ -155,9 +155,11 @@ body{{margin:0;padding:32px 16px;background:#0b0912;color:#f4f1fa;font-family:In
 main{{max-width:1120px;margin:auto}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}}
 article{{background:#161221;border:1px solid #2a2340;border-radius:20px;padding:14px}}
-.stage{{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#3a2860,#161221 70%)}}
-img{{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 16px #000a);transition:transform .3s}}
-article:hover img{{transform:translateY(-8px)}}
+.stage{{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 55% 12% at 50% 92%,#50220488,transparent),radial-gradient(circle at 50% 42%,#b44e00,#4a1c0b 40%,#14080e 75%)}}
+.stage::before{{content:"";position:absolute;z-index:-1;left:18%;right:18%;top:89%;height:7%;border-radius:50%;background:#060203;filter:blur(7px)}}
+.stage::after{{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}}
+img{{width:100%;height:100%;object-fit:contain;filter:brightness(.96) sepia(.08) drop-shadow(0 10px 10px #0008);transition:transform .3s}}
+article:hover img{{transform:translateY(-6px)}}
 h3{{font-size:15px;margin:10px 0 4px}} p{{margin:4px 0;color:#b9b0d0;font-size:13px}} b{{color:#f950ab;font-size:17px}}
 .flag{{position:absolute;z-index:1;background:#f59e0b;color:#000;font-size:11px;border-radius:99px;padding:3px 8px}}
 @media(prefers-reduced-motion:reduce){{img{{transition:none}}}}
