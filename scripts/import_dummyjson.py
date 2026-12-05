@@ -159,11 +159,9 @@ def render_preview(items, failures):
         for item in (i for i in items if i["group"] == group):
             row = item["row"]
             flag = '<span class="flag">check cutout</span>' if item["suspect"] else ""
-            was = f'<s>${row["original_price"]:.2f}</s>' if row["original_price"] else ""
             cards.append(
-                f'<article><div class="stage" style="--glow:{item["glow"]}">{flag}<img src="{e(row["image_url"])}" '
-                f'alt="{e(row["name"])}"></div><h3>{e(row["name"])}</h3>'
-                f'<p>{e(row["brand"] or "")}</p><p><b>${row["price"]:.2f}</b> {was}</p></article>'
+                f'<div class="stage" style="--glow:{item["glow"]}">{flag}<img src="{e(row["image_url"])}" '
+                f'alt="{e(row["name"])}" title="{e(row["name"])}"></div>'
             )
         if cards:
             sections.append(f'<h2>{group} ({len(cards)})</h2><div class="grid">{"".join(cards)}</div>')
@@ -177,14 +175,12 @@ def render_preview(items, failures):
 <style>
 body{{margin:0;padding:32px 16px;background:#0b0912;color:#f4f1fa;font-family:Inter,system-ui,sans-serif}}
 main{{max-width:1120px;margin:auto}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}}
-article{{background:#161221;border:1px solid #2a2340;border-radius:20px;padding:14px}}
-.stage{{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 55% 12% at 50% 92%,color-mix(in srgb,var(--glow) 35%,transparent),transparent),radial-gradient(circle at 50% 42%,var(--glow),color-mix(in srgb,var(--glow) 38%,#0e0a12) 40%,#0e0a12 75%)}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px}}
+.stage{{position:relative;aspect-ratio:1;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 55% 12% at 50% 92%,color-mix(in srgb,var(--glow) 35%,transparent),transparent),radial-gradient(circle at 50% 42%,var(--glow),color-mix(in srgb,var(--glow) 38%,#0b0912) 40%,#0b0912 75%)}}
 .stage::before{{content:"";position:absolute;z-index:-1;left:18%;right:18%;top:89%;height:7%;border-radius:50%;background:#060203;filter:blur(7px)}}
 .stage::after{{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}}
 img{{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px #0008);transition:transform .3s}}
-article:hover img{{transform:translateY(-6px)}}
-h3{{font-size:15px;margin:10px 0 4px}} p{{margin:4px 0;color:#b9b0d0;font-size:13px}} b{{color:#f950ab;font-size:17px}}
+.stage:hover img{{transform:translateY(-6px)}}
 .flag{{position:absolute;z-index:1;background:#f59e0b;color:#000;font-size:11px;border-radius:99px;padding:3px 8px}}
 @media(prefers-reduced-motion:reduce){{img{{transition:none}}}}
 </style></head><body><main>
