@@ -10,6 +10,7 @@ Usage:
     python scripts/import_dummyjson.py
 """
 import argparse
+import colorsys
 import html
 import io
 import json
@@ -103,6 +104,29 @@ def cut_out(image, session):
     return canvas, coverage < 0.03 or coverage > 0.9
 
 
+def glow_color(image):
+    """Pick a backdrop colour from the product's most prominent hue."""
+    bins = [[0.0, 0.0, 0.0] for _ in range(24)]  # weight, hue x weight, sat x weight
+    visible = 0
+    for r, g, b, a in image.resize((100, 100)).getdata():
+        if a < 200:
+            continue
+        visible += 1
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if s < 0.25 or v < 0.2:
+            continue
+        # offset by half a bin so reds on both sides of 0 share one bin
+        bucket = bins[int(h * 24 + 0.5) % 24]
+        bucket[0] += s * v
+        bucket[1] += ((h + 0.5) % 1 - 0.5) * s * v
+        bucket[2] += s * s * v
+    weight, hue, sat = max(bins)
+    if not visible or weight < 0.04 * visible:
+        return "#5a6072"  # black, white and grey products get a neutral slate
+    r, g, b = colorsys.hsv_to_rgb((hue / weight) % 1, min(0.95, max(0.6, sat / weight)), 0.65)
+    return "#{:02x}{:02x}{:02x}".format(round(r * 255), round(g * 255), round(b * 255))
+
+
 def to_row(product, shop_category):
     name = str(product["title"]).strip()[:200]
     base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:180]
@@ -137,7 +161,7 @@ def render_preview(items, failures):
             flag = '<span class="flag">check cutout</span>' if item["suspect"] else ""
             was = f'<s>${row["original_price"]:.2f}</s>' if row["original_price"] else ""
             cards.append(
-                f'<article><div class="stage">{flag}<img src="{e(row["image_url"])}" '
+                f'<article><div class="stage" style="--glow:{item["glow"]}">{flag}<img src="{e(row["image_url"])}" '
                 f'alt="{e(row["name"])}"></div><h3>{e(row["name"])}</h3>'
                 f'<p>{e(row["brand"] or "")}</p><p><b>${row["price"]:.2f}</b> {was}</p></article>'
             )
@@ -155,10 +179,10 @@ body{{margin:0;padding:32px 16px;background:#0b0912;color:#f4f1fa;font-family:In
 main{{max-width:1120px;margin:auto}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}}
 article{{background:#161221;border:1px solid #2a2340;border-radius:20px;padding:14px}}
-.stage{{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 55% 12% at 50% 92%,#50220488,transparent),radial-gradient(circle at 50% 42%,#b44e00,#4a1c0b 40%,#14080e 75%)}}
+.stage{{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 55% 12% at 50% 92%,color-mix(in srgb,var(--glow) 35%,transparent),transparent),radial-gradient(circle at 50% 42%,var(--glow),color-mix(in srgb,var(--glow) 38%,#0e0a12) 40%,#0e0a12 75%)}}
 .stage::before{{content:"";position:absolute;z-index:-1;left:18%;right:18%;top:89%;height:7%;border-radius:50%;background:#060203;filter:blur(7px)}}
 .stage::after{{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}}
-img{{width:100%;height:100%;object-fit:contain;filter:brightness(.96) sepia(.08) drop-shadow(0 10px 10px #0008);transition:transform .3s}}
+img{{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px #0008);transition:transform .3s}}
 article:hover img{{transform:translateY(-6px)}}
 h3{{font-size:15px;margin:10px 0 4px}} p{{margin:4px 0;color:#b9b0d0;font-size:13px}} b{{color:#f950ab;font-size:17px}}
 .flag{{position:absolute;z-index:1;background:#f59e0b;color:#000;font-size:11px;border-radius:99px;padding:3px 8px}}
@@ -194,7 +218,7 @@ def main():
             url = (product.get("images") or [product.get("thumbnail")])[0]
             image, suspect = cut_out(read_image(url, bool(args.source_file)), session)
             image.save(out / row["image_url"], "WEBP", quality=90)
-            items.append({"group": group, "suspect": suspect, "row": row})
+            items.append({"group": group, "suspect": suspect, "row": row, "glow": glow_color(image)})
         except Exception as exc:  # one bad product must not stop the run
             print(f"  failed: {exc}", file=sys.stderr)
             failures.append(f"{title}: {exc}")
