@@ -25,6 +25,7 @@ export default function ProductCard({ product }) {
   const toggle = useWishlistStore((s) => s.toggle);
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
 
+  const cutout = isCutout(product.image_url);
   const discount = product.original_price
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
     : null;
@@ -46,12 +47,26 @@ export default function ProductCard({ product }) {
       )}>
       {/* Image */}
       <div
-        className="relative overflow-hidden rounded-2xl aspect-square isolate"
+        className={clsx(
+          'relative aspect-square isolate',
+          // Cutouts float freely on a soft glow (no box); plain photos keep a clipped frame.
+          !cutout && 'overflow-hidden rounded-2xl'
+        )}
         style={{
           '--glow': glowFor(product),
-          background: 'radial-gradient(circle at 50% 42%, var(--glow), color-mix(in srgb, var(--glow) 38%, #070B14) 42%, #070B14 78%)',
+          ...(cutout ? {} : {
+            background: 'radial-gradient(circle at 50% 42%, var(--glow), color-mix(in srgb, var(--glow) 38%, #070B14) 42%, #070B14 78%)',
+          }),
         }}
       >
+        {cutout && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-[-8%] translate-y-[10%] -z-10 rounded-full opacity-60 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
+            style={{ background: 'radial-gradient(closest-side, var(--glow), transparent 100%)' }}
+          />
+        )}
+
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
             src={product.image_url || FALLBACK_IMAGE}
@@ -59,7 +74,7 @@ export default function ProductCard({ product }) {
             alt={product.name}
             className={clsx(
               'w-full h-full transition-transform duration-500 group-hover:scale-105',
-              isCutout(product.image_url) ? 'object-contain p-5 drop-shadow-[0_14px_14px_rgba(0,0,0,0.45)]' : 'object-cover'
+              cutout ? 'object-contain p-4 drop-shadow-[0_14px_14px_rgba(0,0,0,0.45)]' : 'object-cover'
             )}
             loading="lazy"
           />
