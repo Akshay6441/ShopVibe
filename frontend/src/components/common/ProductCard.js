@@ -30,11 +30,11 @@ export default function ProductCard({ product }) {
   return (
     <div
       className={clsx(
-        'group relative card overflow-hidden animate-fade-in',
-        product.is_featured && !discount && 'ring-2 ring-primary-200'
+        'group relative rounded-2xl bg-[#0B1524] border border-white/10 hover:border-[#F9C6D7]/50 text-white overflow-hidden animate-fade-in transition-all duration-300 shadow-lg',
+        product.is_featured && !discount && 'ring-1 ring-[#F9C6D7]/40'
       )}>
       {/* Image */}
-      <div className="product-img-wrap">
+      <div className="relative overflow-hidden rounded-t-2xl bg-black/30 aspect-square">
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
             src={product.image_url || FALLBACK_IMAGE}
@@ -81,12 +81,12 @@ export default function ProductCard({ product }) {
       {/* Info */}
       <div className="p-4">
         {product.category && (
-          <p className="text-xs text-primary-600 font-medium uppercase tracking-wide mb-1">
+          <p className="text-xs text-[#F9C6D7] font-semibold uppercase tracking-wider mb-1">
             {product.category.name}
           </p>
         )}
         <Link to={`/product/${product.slug}`}>
-          <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 leading-snug group-hover:text-primary-600 transition-colors">
+          <h3 className="text-sm font-semibold text-white line-clamp-2 leading-snug group-hover:text-[#F9C6D7] transition-colors">
             {product.name}
           </h3>
         </Link>
@@ -97,18 +97,18 @@ export default function ProductCard({ product }) {
             {[1, 2, 3, 4, 5].map((s) => (
               <FiStar key={s} size={12}
                 className={clsx(s <= Math.round(product.rating)
-                  ? 'text-amber-400 fill-amber-400' : 'text-gray-200')} />
+                  ? 'text-amber-400 fill-amber-400' : 'text-white/20')} />
             ))}
           </div>
-          <span className="text-xs text-gray-400">({product.review_count})</span>
+          <span className="text-xs text-white/45">({product.review_count})</span>
         </div>
 
         {/* Price + CTA */}
         <div className="flex items-center justify-between mt-3">
           <div>
-            <span className="text-lg font-bold text-gray-900">${product.price.toFixed(2)}</span>
+            <span className="text-lg font-bold text-white">${product.price.toFixed(2)}</span>
             {product.original_price && (
-              <span className="text-xs text-gray-400 line-through ml-1.5">
+              <span className="text-xs text-white/45 line-through ml-1.5">
                 ${product.original_price.toFixed(2)}
               </span>
             )}
@@ -118,10 +118,10 @@ export default function ProductCard({ product }) {
             onClick={handleAddToCart}
             disabled={product.stock_quantity === 0}
             className={clsx(
-              'p-2.5 rounded-xl transition-all duration-200',
+              'p-2.5 rounded-full transition-all duration-200',
               product.stock_quantity === 0
-                ? 'bg-gray-100 text-gray-300 cursor-not-allowed'
-                : 'bg-primary-600 hover:bg-primary-700 text-white shadow-sm hover:shadow-md'
+                ? 'bg-white/5 text-white/25 cursor-not-allowed'
+                : 'bg-[#F9C6D7] hover:bg-white text-neutral-900 shadow-sm'
             )}
             aria-label={`Add ${product.name} to cart`}
           >

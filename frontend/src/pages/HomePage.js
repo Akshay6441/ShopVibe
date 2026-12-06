@@ -233,22 +233,22 @@ function CategoriesSection({ categories }) {
   };
 
   return (
-    <section className="py-16 bg-white">
+    <section className="py-16 bg-[#040B14] border-t border-white/10 text-white">
       <div className="container-page">
         <div className="text-center mb-10">
-          <h2 className="section-title">Shop by Category</h2>
-          <p className="section-subtitle">Browse our wide selection of curated categories</p>
+          <h2 className="text-3xl font-serif italic font-bold text-white">Shop by Category</h2>
+          <p className="text-sm text-white/60 mt-2">Browse our wide selection of curated collections</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
           {categories.map((cat) => {
-            const { Icon, chip } = catConfig[cat.name] || { Icon: ShoppingBasket, chip: 'cat-icon-chip' };
+            const { Icon } = catConfig[cat.name] || { Icon: ShoppingBasket };
             return (
               <Link key={cat.id} to={`/shop?category=${cat.slug}`}
-                className="group card p-5 flex flex-col items-center text-center hover:-translate-y-1 transition-transform duration-300">
-                <div className={chip}>
-                  <Icon size={24} strokeWidth={1.75} />
+                className="group rounded-2xl bg-white/5 border border-white/10 hover:border-[#F9C6D7]/50 p-5 flex flex-col items-center text-center hover:-translate-y-1 transition-all duration-300">
+                <div className="w-12 h-12 rounded-2xl bg-white/10 text-[#F9C6D7] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                  <Icon size={22} strokeWidth={1.75} />
                 </div>
-                <p className="font-semibold text-gray-800 group-hover:text-primary-500 transition-colors text-sm leading-tight">
+                <p className="font-semibold text-white/90 group-hover:text-[#F9C6D7] transition-colors text-xs leading-tight">
                   {cat.name}
                 </p>
               </Link>
@@ -286,15 +286,15 @@ function FeaturedSection({ products, categories, loading }) {
   };
 
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-[#07111E] border-t border-white/10 text-white">
       <div className="container-page">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
-            <h2 className="section-title">Curated Drops</h2>
-            <p className="section-subtitle">Hand-picked deals &amp; live category shelf</p>
+            <h2 className="text-3xl font-serif italic font-bold text-white">Curated Drops</h2>
+            <p className="text-sm text-white/60 mt-2">Hand-picked deals &amp; live category shelf</p>
           </div>
           <Link to="/shop?featured=true"
-            className="hidden sm:flex items-center gap-1.5 text-primary-600 hover:text-primary-700 font-semibold text-sm transition-colors">
+            className="hidden sm:flex items-center gap-1.5 text-[#F9C6D7] hover:text-white font-semibold text-sm transition-colors">
             View All <FiArrowRight size={16} />
           </Link>
         </div>
@@ -308,8 +308,8 @@ function FeaturedSection({ products, categories, loading }) {
               className={clsx(
                 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all',
                 selectedCat === 'all'
-                  ? 'bg-gray-900 text-white shadow-sm'
-                  : 'bg-white text-gray-600 border border-gray-200 hover:border-primary-400'
+                  ? 'bg-[#F9C6D7] text-neutral-900 shadow-sm'
+                  : 'bg-white/5 text-white/75 border border-white/15 hover:border-white/40'
               )}
             >
               Featured
@@ -322,8 +322,8 @@ function FeaturedSection({ products, categories, loading }) {
                 className={clsx(
                   'px-4 py-1.5 rounded-full text-xs font-semibold transition-all',
                   selectedCat === cat.slug
-                    ? 'bg-gray-900 text-white shadow-sm'
-                    : 'bg-white text-gray-600 border border-gray-200 hover:border-primary-400'
+                    ? 'bg-[#F9C6D7] text-neutral-900 shadow-sm'
+                    : 'bg-white/5 text-white/75 border border-white/15 hover:border-white/40'
                 )}
               >
                 {cat.name}
@@ -340,7 +340,7 @@ function FeaturedSection({ products, categories, loading }) {
           </div>
         )}
         <div className="text-center mt-8 sm:hidden">
-          <Link to="/shop?featured=true" className="btn-secondary">View All Featured</Link>
+          <Link to="/shop?featured=true" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 text-white text-sm font-semibold">View All Featured</Link>
         </div>
       </div>
     </section>
@@ -350,23 +350,23 @@ function FeaturedSection({ products, categories, loading }) {
 // ── Promo Banner ──────────────────────────────────────────────────────────────
 function PromoBanner() {
   return (
-    <section className="py-8 bg-white">
+    <section className="py-12 bg-[#040B14] border-t border-white/10">
       <div className="container-page">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 p-8 text-white flex flex-col justify-between min-h-40">
-            <p className="text-sm font-medium text-primary-200">Limited Offer</p>
+          <div className="rounded-3xl bg-gradient-to-br from-[#2B0C26] to-[#0D1A2D] border border-white/15 p-8 text-white flex flex-col justify-between min-h-40">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#F9C6D7]">Limited Offer</p>
             <div>
-              <h3 className="text-2xl font-bold mb-2">New Electronics Drop</h3>
-              <Link to="/shop?category=electronics" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white transition-colors">
+              <h3 className="text-2xl font-serif italic font-bold mb-2">New Electronics Drop</h3>
+              <Link to="/shop?category=electronics" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-[#F9C6D7] transition-colors">
                 Shop Now <FiArrowRight size={14} />
               </Link>
             </div>
           </div>
-          <div className="rounded-2xl bg-gradient-to-br from-accent-500 to-accent-600 p-8 text-white flex flex-col justify-between min-h-40">
-            <p className="text-sm font-medium text-orange-100">Free Shipping</p>
+          <div className="rounded-3xl bg-gradient-to-br from-[#0B2D25] to-[#081523] border border-white/15 p-8 text-white flex flex-col justify-between min-h-40">
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Free Shipping</p>
             <div>
-              <h3 className="text-2xl font-bold mb-2">Orders Over $50</h3>
-              <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white transition-colors">
+              <h3 className="text-2xl font-serif italic font-bold mb-2">Orders Over $50</h3>
+              <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-emerald-300 transition-colors">
                 Start Shopping <FiArrowRight size={14} />
               </Link>
             </div>
@@ -387,17 +387,17 @@ function TrustSection() {
   ];
 
   return (
-    <section className="py-14 bg-gray-50 border-t border-gray-100">
+    <section className="py-14 bg-[#07111E] border-t border-white/10 text-white">
       <div className="container-page">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-              <div className="w-12 h-12 rounded-2xl bg-primary-50 flex items-center justify-center shrink-0">
-                <Icon size={22} className="text-primary-600" />
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                <Icon size={20} className="text-[#F9C6D7]" />
               </div>
               <div>
-                <p className="font-semibold text-gray-800 text-sm">{title}</p>
-                <p className="text-xs text-gray-500 mt-0.5">{desc}</p>
+                <p className="font-semibold text-white text-sm">{title}</p>
+                <p className="text-xs text-white/60 mt-0.5">{desc}</p>
               </div>
             </div>
           ))}
@@ -418,20 +418,20 @@ function NewsletterSection() {
   };
 
   return (
-    <section className="py-16 bg-gradient-to-r from-primary-600 to-primary-700 text-white">
+    <section className="py-16 bg-gradient-to-br from-[#07192E] via-[#040B14] to-[#1A0816] border-t border-white/10 text-white">
       <div className="container-page text-center max-w-xl mx-auto">
-        <h2 className="text-3xl font-display font-bold mb-3">Stay in the Loop</h2>
-        <p className="text-primary-100 mb-8 text-sm">
+        <h2 className="text-3xl font-serif italic font-bold mb-3">Stay in the Loop</h2>
+        <p className="text-white/65 mb-8 text-sm">
           Get exclusive deals, new arrivals, and style tips — straight to your inbox.
         </p>
         {submitted ? (
-          <p className="text-lg font-semibold text-white">🎉 Thanks! You're on the list.</p>
+          <p className="text-lg font-semibold text-[#F9C6D7]">🎉 Thanks! You're on the list.</p>
         ) : (
           <form onSubmit={handleSubmit} className="flex gap-3 max-w-md mx-auto">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email" required
-              className="flex-1 px-4 py-3 rounded-xl text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400" />
-            <button type="submit" className="btn-accent px-6 py-3 shrink-0">Subscribe</button>
+              className="flex-1 px-4 py-3 rounded-full bg-white/5 border border-white/15 text-white placeholder-white/45 text-sm focus:outline-none focus:ring-2 focus:ring-[#F9C6D7]/60" />
+            <button type="submit" className="px-6 py-3 rounded-full bg-[#F9C6D7] hover:bg-white text-neutral-900 text-sm font-semibold shrink-0 transition-colors">Subscribe</button>
           </form>
         )}
       </div>

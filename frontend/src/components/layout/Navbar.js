@@ -88,41 +88,41 @@ function SearchBar({ onClose }) {
           onChange={handleChange}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           placeholder="Search products, brands…"
-          className="input pl-10 pr-4 py-2 text-sm w-full"
+          className="w-full pl-10 pr-4 py-2 text-sm rounded-full bg-white/5 border border-white/15 text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-[#F9C6D7]/60 transition-all"
           autoComplete="off"
           aria-label="Search"
         />
         {loading && (
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white/20 border-t-[#F9C6D7] animate-spin" />
         )}
       </form>
 
       {/* Dropdown */}
       {open && suggestions.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-card-hover border border-gray-100 overflow-hidden z-50 animate-fade-in">
-          <p className="px-4 py-2 text-xs text-gray-400 font-medium border-b border-gray-50 flex items-center gap-1.5">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0B1524] rounded-2xl shadow-2xl border border-white/15 overflow-hidden z-50 animate-fade-in">
+          <p className="px-4 py-2 text-xs text-white/50 font-medium border-b border-white/10 flex items-center gap-1.5">
             <FiTrendingUp size={11} /> Suggestions
           </p>
           {suggestions.map((s) => (
             <button
               key={s.id}
               onClick={() => handleSuggestionClick(s.slug)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors text-left"
+              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-left"
             >
               {s.image_url && (
                 <img src={s.image_url} onError={handleImgError} alt={s.name}
-                  className="w-10 h-10 rounded-xl object-cover bg-gray-100 shrink-0 border border-gray-100" />
+                  className="w-10 h-10 rounded-xl object-cover bg-black/30 shrink-0 border border-white/10" />
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-800 truncate">{s.name}</p>
-                {s.category && <p className="text-xs text-gray-400">{s.category}</p>}
+                <p className="text-sm font-medium text-white truncate">{s.name}</p>
+                {s.category && <p className="text-xs text-white/50">{s.category}</p>}
               </div>
-              <p className="text-sm font-bold text-primary-600 shrink-0">${s.price.toFixed(2)}</p>
+              <p className="text-sm font-bold text-[#F9C6D7] shrink-0">${s.price.toFixed(2)}</p>
             </button>
           ))}
           <button
             onClick={handleSubmit}
-            className="w-full px-4 py-2.5 text-sm text-primary-600 font-semibold hover:bg-primary-50 transition-colors border-t border-gray-50 flex items-center gap-2"
+            className="w-full px-4 py-2.5 text-sm text-[#F9C6D7] font-semibold hover:bg-white/5 transition-colors border-t border-white/10 flex items-center gap-2"
           >
             <FiSearch size={13} /> See all results for &ldquo;{query}&rdquo;
           </button>
@@ -168,24 +168,25 @@ export default function Navbar() {
 
   return (
     <header className={clsx(
-      'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-      scrolled ? 'bg-white/95 backdrop-blur-md shadow-md' : 'bg-white shadow-sm'
+      'fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-white/10 text-white',
+      scrolled ? 'bg-[#040B14]/95 backdrop-blur-xl shadow-2xl' : 'bg-[#040B14]/85 backdrop-blur-md'
     )}>
       <div className="container-page">
         <div className="flex items-center justify-between h-16 gap-4">
 
           {/* Logo */}
-          <Link to="/" className="shrink-0">
-            <span className="text-2xl font-display font-bold gradient-text">ShopVibe</span>
+          <Link to="/" className="shrink-0 flex items-center gap-2">
+            <span className="w-7 h-7 rounded-full border border-white/25 flex items-center justify-center text-xs font-bold text-[#F9C6D7]">+</span>
+            <span className="text-2xl font-serif italic font-bold text-white tracking-tight">ShopVibe</span>
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-1 shrink-0 bg-white/5 border border-white/10 rounded-full p-1" aria-label="Main navigation">
             {NAV_LINKS.map((l) => (
               <Link key={l.to} to={l.to}
                 className={clsx(
-                  'px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
-                  isNavActive(l.to) ? 'text-primary-600 bg-primary-50' : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
+                  'px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap',
+                  isNavActive(l.to) ? 'bg-[#F9C6D7] text-neutral-900 font-semibold' : 'text-white/75 hover:text-white hover:bg-white/5'
                 )}>
                 {l.label}
               </Link>
@@ -198,14 +199,14 @@ export default function Navbar() {
           </div>
 
           {/* Right icons */}
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Wishlist */}
             <Link to="/wishlist"
               aria-label={`Wishlist (${wishlistCount} items)`}
-              className="relative p-2 rounded-xl text-gray-600 hover:text-red-500 hover:bg-red-50 transition-colors">
-              <FiHeart size={21} />
+              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#F9C6D7] hover:border-[#F9C6D7]/40 transition-colors">
+              <FiHeart size={19} />
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#F9C6D7] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
                   {wishlistCount > 9 ? '9+' : wishlistCount}
                 </span>
               )}
@@ -214,10 +215,10 @@ export default function Navbar() {
             {/* Cart */}
             <Link to="/cart"
               aria-label={`Shopping cart (${totalItems} items)`}
-              className="relative p-2 rounded-xl text-gray-600 hover:text-primary-600 hover:bg-primary-50 transition-colors">
-              <FiShoppingCart size={22} />
+              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#F9C6D7] hover:border-[#F9C6D7]/40 transition-colors">
+              <FiShoppingCart size={19} />
               {totalItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-primary-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#F9C6D7] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
                   {totalItems > 9 ? '9+' : totalItems}
                 </span>
               )}
@@ -227,19 +228,19 @@ export default function Navbar() {
             {isAuthenticated ? (
               <div className="relative" ref={userMenuRef}>
                 <button onClick={() => setUserMenuOpen((o) => !o)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-full text-sm font-medium text-white bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
+                  <div className="w-7 h-7 rounded-full bg-[#F9C6D7] flex items-center justify-center text-neutral-900 font-bold text-xs shrink-0">
                     {user?.name?.charAt(0).toUpperCase()}
                   </div>
-                  <span className="hidden lg:block">{user?.name?.split(' ')[0]}</span>
+                  <span className="hidden lg:block text-xs">{user?.name?.split(' ')[0]}</span>
                   <FiChevronDown size={14} className={clsx('transition-transform', userMenuOpen && 'rotate-180')} />
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-card-hover border border-gray-100 py-1 animate-fade-in z-50">
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{user?.name}</p>
-                      <p className="text-xs text-gray-400 truncate">{user?.email}</p>
+                  <div className="absolute right-0 mt-2 w-52 bg-[#0B1524] rounded-2xl shadow-2xl border border-white/15 py-1 animate-fade-in z-50 text-white">
+                    <div className="px-4 py-2 border-b border-white/10">
+                      <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
+                      <p className="text-xs text-white/50 truncate">{user?.email}</p>
                     </div>
                     {[
                       { to: '/profile', icon: FiUser,    label: 'My Profile' },
@@ -247,19 +248,19 @@ export default function Navbar() {
                       { to: '/wishlist',icon: FiHeart,   label: 'Wishlist' },
                     ].map(({ to, icon: Icon, label }) => (
                       <Link key={to} to={to} onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-white/80 hover:bg-white/5 hover:text-white transition-colors">
                         <Icon size={15} /> {label}
                       </Link>
                     ))}
                     {isAdmin && (
                       <Link to="/admin" onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-primary-600 hover:bg-primary-50 transition-colors">
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#F9C6D7] hover:bg-white/5 transition-colors">
                         <FiSettings size={15} /> Admin Dashboard
                       </Link>
                     )}
-                    <div className="border-t border-gray-100 mt-1">
+                    <div className="border-t border-white/10 mt-1">
                       <button onClick={() => { logout(); setUserMenuOpen(false); navigate('/'); }}
-                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors">
+                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors">
                         <FiLogOut size={15} /> Log Out
                       </button>
                     </div>
@@ -268,8 +269,8 @@ export default function Navbar() {
               </div>
             ) : (
               <div className="hidden md:flex items-center gap-2">
-                <Link to="/login"    className="btn-secondary py-2 px-4 text-sm">Log In</Link>
-                <Link to="/register" className="btn-primary  py-2 px-4 text-sm">Sign Up</Link>
+                <Link to="/login" className="px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white border border-white/15 bg-white/5 transition-colors">Log In</Link>
+                <Link to="/register" className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#F9C6D7] hover:bg-white text-neutral-900 transition-colors">Sign Up</Link>
               </div>
             )}
 
@@ -277,8 +278,8 @@ export default function Navbar() {
             <button onClick={() => setMobileOpen((o) => !o)}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
-              className="lg:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors">
-              {mobileOpen ? <FiX size={22} /> : <FiMenu size={22} />}
+              className="lg:hidden p-2 rounded-full bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-colors">
+              {mobileOpen ? <FiX size={20} /> : <FiMenu size={20} />}
             </button>
           </div>
         </div>
@@ -286,7 +287,7 @@ export default function Navbar() {
 
       {/* Mobile / Tablet drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-white border-t border-gray-100 animate-slide-up">
+        <div className="lg:hidden bg-[#07111E] border-t border-white/10 animate-slide-up">
           <div className="container-page py-4 flex flex-col gap-3">
             {/* Mobile search */}
             <div className="md:hidden">
@@ -296,17 +297,17 @@ export default function Navbar() {
             {NAV_LINKS.map((l) => (
               <Link key={l.to} to={l.to} onClick={() => setMobileOpen(false)}
                 className={clsx(
-                  'py-2 px-3 rounded-xl text-sm font-medium',
-                  isNavActive(l.to) ? 'bg-primary-50 text-primary-600' : 'text-gray-700'
+                  'py-2 px-3.5 rounded-full text-sm font-medium',
+                  isNavActive(l.to) ? 'bg-[#F9C6D7] text-neutral-900 font-semibold' : 'text-white/80 hover:bg-white/5'
                 )}>
                 {l.label}
               </Link>
             ))}
 
             {!isAuthenticated && (
-              <div className="flex gap-2 pt-2 border-t border-gray-100">
-                <Link to="/login"    onClick={() => setMobileOpen(false)} className="btn-secondary flex-1 justify-center">Log In</Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-primary  flex-1 justify-center">Sign Up</Link>
+              <div className="flex gap-2 pt-2 border-t border-white/10">
+                <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2 rounded-full text-xs font-semibold text-white border border-white/15 bg-white/5">Log In</Link>
+                <Link to="/register" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2 rounded-full text-xs font-semibold bg-[#F9C6D7] text-neutral-900">Sign Up</Link>
               </div>
             )}
           </div>

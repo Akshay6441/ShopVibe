@@ -30,7 +30,7 @@ const links = {
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 mt-auto">
+    <footer className="bg-[#02060C] text-gray-300 mt-auto border-t border-white/10">
       <div className="container-page py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
