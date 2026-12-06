@@ -1,0 +1,37 @@
+name: Product cutouts
+
+# Manual run. Downloads DummyJSON products and your current shop photos, removes their
+# backgrounds with rembg, and attaches the results as a downloadable artifact.
+# It never writes to any database and never commits anything.
+on:
+  workflow_dispatch:
+
+jobs:
+  cutouts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Import DummyJSON products (preview only)
+        run: python scripts/import_dummyjson.py --out out/import_preview
+
+      - name: Cut out existing shop photos
+        if: always()
+        run: python scripts/cutout_existing_products.py --out out/cutouts
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-cutouts
+          path: out/
+          retention-days: 14
