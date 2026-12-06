@@ -642,12 +642,12 @@ async def serve_root():
     index_path = os.path.join(_FRONTEND_BUILD, "index.html")
     if os.path.isfile(index_path):
         from fastapi.responses import FileResponse
-        return FileResponse(index_path)
+        return FileResponse(index_path, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
     return {"message": "ShopVibe API is running", "docs": "/api/docs"}
 
 @app.get("/{full_path:path}", include_in_schema=False)
 async def serve_spa_catchall(full_path: str):
-    if full_path.startswith("api/") or full_path == "api" or full_path.startswith("metrics"):
+    if full_path.startswith(("api/", "metrics", "static/")) or full_path == "api":
         raise HTTPException(status_code=404, detail="Not Found")
     build_root = os.path.realpath(_FRONTEND_BUILD)
     file_path = os.path.realpath(os.path.join(build_root, full_path))
@@ -657,5 +657,5 @@ async def serve_spa_catchall(full_path: str):
     index_path = os.path.join(build_root, "index.html")
     if os.path.isfile(index_path):
         from fastapi.responses import FileResponse
-        return FileResponse(index_path)
+        return FileResponse(index_path, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
     raise HTTPException(status_code=404, detail="Not Found")
