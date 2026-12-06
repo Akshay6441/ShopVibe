@@ -42,3 +42,4 @@ Thumbs.db
 
 # Output of scripts/import_dummyjson.py
 import_preview/
+cutouts/
