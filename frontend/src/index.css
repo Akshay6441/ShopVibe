@@ -6,9 +6,9 @@
    Single source of truth for brand colors.
    Use these vars in any inline style or non-Tailwind context.          */
 :root {
-  --brand-primary:    #E91E8C;
-  --brand-secondary:  #FF7A1A;
-  --brand-gradient:   linear-gradient(135deg, #E91E8C, #FF7A1A);
+  --brand-primary:    #0D9488;
+  --brand-secondary:  #0F766E;
+  --brand-gradient:   linear-gradient(135deg, #14B8A6, #0EA5E9);
   --accent-purple:    #9B4FE0;
 
   /* Status — ONLY for functional meaning, never decorative */
@@ -21,7 +21,8 @@
   --neutral-bg:       #F9FAFB;
 
   /* Icon chip backgrounds at 10% opacity */
-  --chip-brand-bg:    rgba(233, 30, 140, 0.10);
+  --accent:           #2DD4BF; /* dark-theme accent */
+  --chip-brand-bg:    rgba(20, 184, 166, 0.10);
   --chip-purple-bg:   rgba(155, 79, 224, 0.10);
   --chip-success-bg:  rgba(22, 163, 74, 0.10);
   --chip-danger-bg:   rgba(220, 38, 38, 0.10);

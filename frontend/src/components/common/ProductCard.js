@@ -7,6 +7,18 @@ import useWishlistStore from '../../store/wishlistStore';
 import clsx from 'clsx';
 import { FALLBACK_IMAGE, handleImgError } from '../../utils/imageFallback';
 
+// Backdrop glows (no pink). Picked per product so the grid has variety; cutouts sit on top.
+const GLOWS = ['#14B8A6', '#0EA5E9', '#6366F1', '#10B981', '#F59E0B', '#06B6D4'];
+const glowFor = (p) => {
+  if (p.glow) return p.glow;
+  const key = String(p.slug || p.id || '');
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return GLOWS[h % GLOWS.length];
+};
+// Transparent cutouts (png/webp) float on the glow; ordinary photos fill the frame.
+const isCutout = (url) => /\.(webp|png)(\?|$)/i.test(url || '');
+
 export default function ProductCard({ product }) {
   const { isAuthenticated } = useAuth();
   const addItem = useCartStore((s) => s.addItem);
@@ -30,17 +42,25 @@ export default function ProductCard({ product }) {
   return (
     <div
       className={clsx(
-        'group relative rounded-2xl bg-[#0B1524] border border-white/10 hover:border-[#F9C6D7]/50 text-white overflow-hidden animate-fade-in transition-all duration-300 shadow-lg',
-        product.is_featured && !discount && 'ring-1 ring-[#F9C6D7]/40'
+        'group relative text-white animate-fade-in'
       )}>
       {/* Image */}
-      <div className="relative overflow-hidden rounded-t-2xl bg-black/30 aspect-square">
+      <div
+        className="relative overflow-hidden rounded-2xl aspect-square isolate"
+        style={{
+          '--glow': glowFor(product),
+          background: 'radial-gradient(circle at 50% 42%, var(--glow), color-mix(in srgb, var(--glow) 38%, #070B14) 42%, #070B14 78%)',
+        }}
+      >
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
             src={product.image_url || FALLBACK_IMAGE}
             onError={handleImgError}
             alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className={clsx(
+              'w-full h-full transition-transform duration-500 group-hover:scale-105',
+              isCutout(product.image_url) ? 'object-contain p-5 drop-shadow-[0_14px_14px_rgba(0,0,0,0.45)]' : 'object-cover'
+            )}
             loading="lazy"
           />
         </Link>
@@ -79,14 +99,14 @@ export default function ProductCard({ product }) {
       </div>
 
       {/* Info */}
-      <div className="p-4">
+      <div className="pt-3 px-1">
         {product.category && (
-          <p className="text-xs text-[#F9C6D7] font-semibold uppercase tracking-wider mb-1">
+          <p className="text-xs text-[#2DD4BF] font-semibold uppercase tracking-wider mb-1">
             {product.category.name}
           </p>
         )}
         <Link to={`/product/${product.slug}`}>
-          <h3 className="text-sm font-semibold text-white line-clamp-2 leading-snug group-hover:text-[#F9C6D7] transition-colors">
+          <h3 className="text-sm font-semibold text-white line-clamp-2 leading-snug group-hover:text-[#2DD4BF] transition-colors">
             {product.name}
           </h3>
         </Link>
@@ -121,7 +141,7 @@ export default function ProductCard({ product }) {
               'p-2.5 rounded-full transition-all duration-200',
               product.stock_quantity === 0
                 ? 'bg-white/5 text-white/25 cursor-not-allowed'
-                : 'bg-[#F9C6D7] hover:bg-white text-neutral-900 shadow-sm'
+                : 'bg-[#2DD4BF] hover:bg-white text-neutral-900 shadow-sm'
             )}
             aria-label={`Add ${product.name} to cart`}
           >

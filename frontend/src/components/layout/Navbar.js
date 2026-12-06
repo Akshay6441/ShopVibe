@@ -88,12 +88,12 @@ function SearchBar({ onClose }) {
           onChange={handleChange}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           placeholder="Search products, brands…"
-          className="w-full pl-10 pr-4 py-2 text-sm rounded-full bg-white/5 border border-white/15 text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-[#F9C6D7]/60 transition-all"
+          className="w-full pl-10 pr-4 py-2 text-sm rounded-full bg-white/5 border border-white/15 text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/60 transition-all"
           autoComplete="off"
           aria-label="Search"
         />
         {loading && (
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white/20 border-t-[#F9C6D7] animate-spin" />
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white/20 border-t-[#2DD4BF] animate-spin" />
         )}
       </form>
 
@@ -117,12 +117,12 @@ function SearchBar({ onClose }) {
                 <p className="text-sm font-medium text-white truncate">{s.name}</p>
                 {s.category && <p className="text-xs text-white/50">{s.category}</p>}
               </div>
-              <p className="text-sm font-bold text-[#F9C6D7] shrink-0">${s.price.toFixed(2)}</p>
+              <p className="text-sm font-bold text-[#2DD4BF] shrink-0">${s.price.toFixed(2)}</p>
             </button>
           ))}
           <button
             onClick={handleSubmit}
-            className="w-full px-4 py-2.5 text-sm text-[#F9C6D7] font-semibold hover:bg-white/5 transition-colors border-t border-white/10 flex items-center gap-2"
+            className="w-full px-4 py-2.5 text-sm text-[#2DD4BF] font-semibold hover:bg-white/5 transition-colors border-t border-white/10 flex items-center gap-2"
           >
             <FiSearch size={13} /> See all results for &ldquo;{query}&rdquo;
           </button>
@@ -176,7 +176,7 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link to="/" className="shrink-0 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-full border border-white/25 flex items-center justify-center text-xs font-bold text-[#F9C6D7]">+</span>
+            <span className="w-7 h-7 rounded-full border border-white/25 flex items-center justify-center text-xs font-bold text-[#2DD4BF]">+</span>
             <span className="text-2xl font-serif italic font-bold text-white tracking-tight">ShopVibe</span>
           </Link>
 
@@ -186,7 +186,7 @@ export default function Navbar() {
               <Link key={l.to} to={l.to}
                 className={clsx(
                   'px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap',
-                  isNavActive(l.to) ? 'bg-[#F9C6D7] text-neutral-900 font-semibold' : 'text-white/75 hover:text-white hover:bg-white/5'
+                  isNavActive(l.to) ? 'bg-[#2DD4BF] text-neutral-900 font-semibold' : 'text-white/75 hover:text-white hover:bg-white/5'
                 )}>
                 {l.label}
               </Link>
@@ -203,10 +203,10 @@ export default function Navbar() {
             {/* Wishlist */}
             <Link to="/wishlist"
               aria-label={`Wishlist (${wishlistCount} items)`}
-              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#F9C6D7] hover:border-[#F9C6D7]/40 transition-colors">
+              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#2DD4BF] hover:border-[#2DD4BF]/40 transition-colors">
               <FiHeart size={19} />
               {wishlistCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#F9C6D7] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#2DD4BF] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
                   {wishlistCount > 9 ? '9+' : wishlistCount}
                 </span>
               )}
@@ -215,10 +215,10 @@ export default function Navbar() {
             {/* Cart */}
             <Link to="/cart"
               aria-label={`Shopping cart (${totalItems} items)`}
-              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#F9C6D7] hover:border-[#F9C6D7]/40 transition-colors">
+              className="relative p-2 rounded-full bg-white/5 border border-white/10 text-white/80 hover:text-[#2DD4BF] hover:border-[#2DD4BF]/40 transition-colors">
               <FiShoppingCart size={19} />
               {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#F9C6D7] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#2DD4BF] text-neutral-900 text-xs font-bold rounded-full flex items-center justify-center">
                   {totalItems > 9 ? '9+' : totalItems}
                 </span>
               )}
@@ -229,7 +229,7 @@ export default function Navbar() {
               <div className="relative" ref={userMenuRef}>
                 <button onClick={() => setUserMenuOpen((o) => !o)}
                   className="flex items-center gap-2 px-2.5 py-1.5 rounded-full text-sm font-medium text-white bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
-                  <div className="w-7 h-7 rounded-full bg-[#F9C6D7] flex items-center justify-center text-neutral-900 font-bold text-xs shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-[#2DD4BF] flex items-center justify-center text-neutral-900 font-bold text-xs shrink-0">
                     {user?.name?.charAt(0).toUpperCase()}
                   </div>
                   <span className="hidden lg:block text-xs">{user?.name?.split(' ')[0]}</span>
@@ -254,7 +254,7 @@ export default function Navbar() {
                     ))}
                     {isAdmin && (
                       <Link to="/admin" onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#F9C6D7] hover:bg-white/5 transition-colors">
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2DD4BF] hover:bg-white/5 transition-colors">
                         <FiSettings size={15} /> Admin Dashboard
                       </Link>
                     )}
@@ -270,7 +270,7 @@ export default function Navbar() {
             ) : (
               <div className="hidden md:flex items-center gap-2">
                 <Link to="/login" className="px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white border border-white/15 bg-white/5 transition-colors">Log In</Link>
-                <Link to="/register" className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#F9C6D7] hover:bg-white text-neutral-900 transition-colors">Sign Up</Link>
+                <Link to="/register" className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#2DD4BF] hover:bg-white text-neutral-900 transition-colors">Sign Up</Link>
               </div>
             )}
 
@@ -298,7 +298,7 @@ export default function Navbar() {
               <Link key={l.to} to={l.to} onClick={() => setMobileOpen(false)}
                 className={clsx(
                   'py-2 px-3.5 rounded-full text-sm font-medium',
-                  isNavActive(l.to) ? 'bg-[#F9C6D7] text-neutral-900 font-semibold' : 'text-white/80 hover:bg-white/5'
+                  isNavActive(l.to) ? 'bg-[#2DD4BF] text-neutral-900 font-semibold' : 'text-white/80 hover:bg-white/5'
                 )}>
                 {l.label}
               </Link>
@@ -307,7 +307,7 @@ export default function Navbar() {
             {!isAuthenticated && (
               <div className="flex gap-2 pt-2 border-t border-white/10">
                 <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2 rounded-full text-xs font-semibold text-white border border-white/15 bg-white/5">Log In</Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2 rounded-full text-xs font-semibold bg-[#F9C6D7] text-neutral-900">Sign Up</Link>
+                <Link to="/register" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2 rounded-full text-xs font-semibold bg-[#2DD4BF] text-neutral-900">Sign Up</Link>
               </div>
             )}
           </div>

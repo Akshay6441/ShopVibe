@@ -137,7 +137,7 @@ export default function WishlistPage() {
         {items.length > 0 && (
           <div className="mt-10 rounded-2xl bg-gradient-to-r from-primary-600 to-primary-700 text-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <FiHeart size={24} className="text-pink-300 shrink-0" />
+              <FiHeart size={24} className="text-teal-300 shrink-0" />
               <div>
                 <p className="font-bold">Don't miss out!</p>
                 <p className="text-sm text-primary-200">Items in your wishlist may go out of stock.</p>
