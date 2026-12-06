@@ -372,8 +372,6 @@ def clear_cart(db: Session = Depends(get_db), current_user: models.User = Depend
 
 def _sync_order_bg(order_id: int) -> None:
     """Sync an order to Salesforce in a background task with its own DB session."""
-    if not salesforce.sf_configured():
-        return
     with SessionLocal() as bg_db:
         order = bg_db.query(models.Order).filter(models.Order.id == order_id).first()
         if order:
