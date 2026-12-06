@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FiShoppingCart, FiHeart, FiUser, FiSearch, FiMenu, FiX,
   FiChevronDown, FiLogOut, FiPackage, FiSettings, FiTrendingUp
@@ -9,6 +9,7 @@ import useCartStore from '../../store/cartStore';
 import useWishlistStore from '../../store/wishlistStore';
 import { getSearchSuggestions } from '../../api/wishlist';
 import clsx from 'clsx';
+import { handleImgError } from '../../utils/imageFallback';
 
 const NAV_LINKS = [
   { to: '/',                         label: 'Home' },
@@ -21,6 +22,14 @@ const NAV_LINKS = [
 // ── Search bar with autocomplete ──────────────────────────────────────────────
 function SearchBar({ onClose }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isNavActive = (to) => {
+    const [path, query = ''] = to.split('?');
+    if (location.pathname !== path) return false;
+    if (!query) return !location.search;
+    return location.search === `?${query}`;
+  };
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
@@ -101,7 +110,7 @@ function SearchBar({ onClose }) {
               className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors text-left"
             >
               {s.image_url && (
-                <img src={s.image_url} alt={s.name}
+                <img src={s.image_url} onError={handleImgError} alt={s.name}
                   className="w-10 h-10 rounded-xl object-cover bg-gray-100 shrink-0 border border-gray-100" />
               )}
               <div className="flex-1 min-w-0">
@@ -129,6 +138,14 @@ export default function Navbar() {
   const totalItems = useCartStore((s) => s.totalItems());
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isNavActive = (to) => {
+    const [path, query = ''] = to.split('?');
+    if (location.pathname !== path) return false;
+    if (!query) return !location.search;
+    return location.search === `?${query}`;
+  };
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -163,15 +180,15 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1 shrink-0">
+          <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
             {NAV_LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to}
-                className={({ isActive }) => clsx(
+              <Link key={l.to} to={l.to}
+                className={clsx(
                   'px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
-                  isActive ? 'text-primary-600 bg-primary-50' : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
+                  isNavActive(l.to) ? 'text-primary-600 bg-primary-50' : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
                 )}>
                 {l.label}
-              </NavLink>
+              </Link>
             ))}
           </nav>
 
@@ -184,6 +201,7 @@ export default function Navbar() {
           <div className="flex items-center gap-1 shrink-0">
             {/* Wishlist */}
             <Link to="/wishlist"
+              aria-label={`Wishlist (${wishlistCount} items)`}
               className="relative p-2 rounded-xl text-gray-600 hover:text-red-500 hover:bg-red-50 transition-colors">
               <FiHeart size={21} />
               {wishlistCount > 0 && (
@@ -195,6 +213,7 @@ export default function Navbar() {
 
             {/* Cart */}
             <Link to="/cart"
+              aria-label={`Shopping cart (${totalItems} items)`}
               className="relative p-2 rounded-xl text-gray-600 hover:text-primary-600 hover:bg-primary-50 transition-colors">
               <FiShoppingCart size={22} />
               {totalItems > 0 && (
@@ -254,30 +273,34 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Mobile toggle */}
+            {/* Mobile / Tablet toggle */}
             <button onClick={() => setMobileOpen((o) => !o)}
-              className="md:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors">
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              className="lg:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors">
               {mobileOpen ? <FiX size={22} /> : <FiMenu size={22} />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile / Tablet drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 animate-slide-up">
+        <div className="lg:hidden bg-white border-t border-gray-100 animate-slide-up">
           <div className="container-page py-4 flex flex-col gap-3">
             {/* Mobile search */}
-            <SearchBar onClose={() => setMobileOpen(false)} />
+            <div className="md:hidden">
+              <SearchBar onClose={() => setMobileOpen(false)} />
+            </div>
 
             {NAV_LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} onClick={() => setMobileOpen(false)}
-                className={({ isActive }) => clsx(
+              <Link key={l.to} to={l.to} onClick={() => setMobileOpen(false)}
+                className={clsx(
                   'py-2 px-3 rounded-xl text-sm font-medium',
-                  isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-700'
+                  isNavActive(l.to) ? 'bg-primary-50 text-primary-600' : 'text-gray-700'
                 )}>
                 {l.label}
-              </NavLink>
+              </Link>
             ))}
 
             {!isAuthenticated && (

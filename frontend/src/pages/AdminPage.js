@@ -46,14 +46,26 @@ function ProductModal({ product, categories, onClose, onSaved }) {
     tags: product?.tags || '',
   });
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  // Auto-generate slug from name
+  // Auto-generate slug from name when creating a new product
   const handleNameChange = (e) => {
     const name = e.target.value;
+    if (isEdit) {
+      setForm((f) => ({ ...f, name }));
+      return;
+    }
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     setForm((f) => ({ ...f, name, slug }));
   };
@@ -99,12 +111,13 @@ function ProductModal({ product, categories, onClose, onSaved }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog" aria-modal="true" aria-label={isEdit ? 'Edit Product' : 'Add New Product'}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-900 text-lg">{isEdit ? 'Edit Product' : 'Add New Product'}</h2>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+          <button type="button" onClick={onClose} aria-label="Close modal" className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
             <FiX size={18} />
           </button>
         </div>
@@ -116,7 +129,8 @@ function ProductModal({ product, categories, onClose, onSaved }) {
                 <input name={name} type={type} value={form[name]}
                   onChange={onChange || handleChange}
                   step={type === 'number' ? '0.01' : undefined}
-                  className="input text-sm" />
+                  disabled={isEdit && name === 'slug'}
+                  className={clsx('input text-sm', isEdit && name === 'slug' && 'bg-gray-100 text-gray-500 cursor-not-allowed')} />
               </div>
             ))}
             <div>

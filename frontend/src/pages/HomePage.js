@@ -138,7 +138,7 @@ function PromoBanner() {
             <p className="text-sm font-medium text-primary-200">Limited Offer</p>
             <div>
               <h3 className="text-2xl font-bold mb-2">New Electronics Drop</h3>
-              <Link to="/shop?category=electronics" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-300 hover:text-accent-200 transition-colors">
+              <Link to="/shop?category=electronics" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white transition-colors">
                 Shop Now <FiArrowRight size={14} />
               </Link>
             </div>

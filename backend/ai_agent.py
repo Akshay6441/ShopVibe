@@ -12,7 +12,7 @@ a final answer (bounded to N tool rounds). If ``OPENAI_API_KEY`` is not set the
 endpoint returns 503 so the rest of the app keeps working.
 """
 import json
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -122,15 +122,29 @@ def _order_to_dict(order) -> dict:
     }
 
 
+def _parse_int_arg(args: dict, key: str) -> Optional[int]:
+    try:
+        val = int(args.get(key))
+        return val if val > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
 def handle_get_order(db: Session, args: dict) -> dict:
-    order = db.get(models.Order, int(args.get("order_id", 0)))
+    order_id = _parse_int_arg(args, "order_id")
+    if order_id is None:
+        return {"error": "invalid order_id"}
+    order = db.get(models.Order, order_id)
     if not order:
         return {"error": "order not found"}
     return _order_to_dict(order)
 
 
 def handle_get_ticket(db: Session, args: dict) -> dict:
-    ticket = db.get(models.SupportTicket, int(args.get("ticket_id", 0)))
+    ticket_id = _parse_int_arg(args, "ticket_id")
+    if ticket_id is None:
+        return {"error": "invalid ticket_id"}
+    ticket = db.get(models.SupportTicket, ticket_id)
     if not ticket:
         return {"error": "ticket not found"}
     data = {
@@ -147,7 +161,10 @@ def handle_get_ticket(db: Session, args: dict) -> dict:
 
 
 def handle_flag_fraud(db: Session, args: dict) -> dict:
-    order = db.get(models.Order, int(args.get("order_id", 0)))
+    order_id = _parse_int_arg(args, "order_id")
+    if order_id is None:
+        return {"error": "invalid order_id"}
+    order = db.get(models.Order, order_id)
     if not order:
         return {"error": "order not found"}
     order.is_fraud_flagged = True
@@ -158,7 +175,10 @@ def handle_flag_fraud(db: Session, args: dict) -> dict:
 
 
 def handle_update_order_status(db: Session, args: dict) -> dict:
-    order = db.get(models.Order, int(args.get("order_id", 0)))
+    order_id = _parse_int_arg(args, "order_id")
+    if order_id is None:
+        return {"error": "invalid order_id"}
+    order = db.get(models.Order, order_id)
     if not order:
         return {"error": "order not found"}
     status = str(args.get("status", ""))
@@ -174,17 +194,31 @@ def handle_update_order_status(db: Session, args: dict) -> dict:
 
 
 def handle_draft_response(db: Session, args: dict) -> dict:
-    order = db.get(models.Order, int(args.get("order_id", 0)))
+    order_id = _parse_int_arg(args, "order_id")
+    if order_id is None:
+        return {"error": "invalid order_id"}
+    order = db.get(models.Order, order_id)
     if not order:
         return {"error": "order not found"}
-    tone = str(args.get("tone", "friendly"))
+    tone = str(args.get("tone", "friendly")).lower()
     status = order.status.value if hasattr(order.status, "value") else str(order.status)
     name = order.user.name if order.user else "there"
+    item_count = sum(i.quantity for i in order.items) if order.items else 0
+    opening = {
+        "empathetic": f"Hi {name}, I'm sorry for any inconvenience with your order #{order.id}.",
+        "professional": f"Hello {name}, thank you for contacting ShopVibe regarding order #{order.id}.",
+    }.get(tone, f"Hi {name}, thanks for reaching out about your order #{order.id}!")
+    status_note = {
+        "pending": "Your order is currently pending confirmation and will begin processing shortly.",
+        "processing": "Your order is being prepared by our fulfillment team.",
+        "shipped": "Your order has shipped and is on its way to your delivery address.",
+        "delivered": "Your order has been marked as delivered. Please let us know if anything is missing.",
+        "cancelled": "Your order has been cancelled. Any applicable refund will be processed to your original payment method.",
+    }.get(status, f"Your order status is currently '{status}'.")
     return {
         "draft": (
-            f"Hi {name}, thanks for reaching out. Your order #{order.id} "
-            f"(total ${order.total_amount:.2f}) is currently '{status}'. "
-            f"Tone: {tone}."
+            f"{opening} {status_note} "
+            f"(Order total: ${order.total_amount:.2f}, {item_count} item(s), payment: {order.payment_status})."
         )
     }
 
@@ -230,11 +264,15 @@ def run_agent(db: Session, instruction: str, client: Any = None) -> dict:
     actions: list[dict] = []
 
     for _ in range(MAX_TOOL_ROUNDS):
-        response = client.chat.completions.create(
-            model=settings.openai_model,
-            messages=messages,
-            tools=TOOLS,
-        )
+        try:
+            response = client.chat.completions.create(
+                model=settings.openai_model,
+                messages=messages,
+                tools=TOOLS,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("AI provider error: %s", exc)
+            raise HTTPException(status_code=502, detail="AI service unavailable") from exc
         message = response.choices[0].message
         tool_calls = getattr(message, "tool_calls", None) or []
         if not tool_calls:

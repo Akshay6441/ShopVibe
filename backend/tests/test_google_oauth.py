@@ -27,7 +27,7 @@ def test_google_callback_creates_user(client, db, monkeypatch):
     state = google_oauth.make_state()
     resp = client.get(f"/api/auth/google/callback?code=abc&state={state}", follow_redirects=False)
     assert resp.status_code == 302
-    assert resp.headers["location"].startswith("http://localhost:3000/oauth/callback?token=")
+    assert resp.headers["location"].startswith("http://localhost:3000/oauth/callback#token=")
     user = db.query(models.User).filter(models.User.email == "google@test.com").first()
     assert user is not None
     assert user.name == "Google User"

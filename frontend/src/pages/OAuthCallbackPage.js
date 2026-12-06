@@ -2,9 +2,10 @@ import React, { useEffect } from 'react';
 
 export default function OAuthCallbackPage() {
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
-    const error = params.get('error');
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const searchParams = new URLSearchParams(window.location.search);
+    const token = hashParams.get('token') || searchParams.get('token');
+    const error = hashParams.get('error') || searchParams.get('error');
 
     if (token) {
       localStorage.setItem('token', token);

@@ -5,6 +5,7 @@ user back to ``/api/auth/google/callback`` where we exchange the code, verify
 the ID token, find-or-create the ShopVibe user, and redirect to the frontend
 with a ShopVibe JWT (``?token=...``).
 """
+from datetime import datetime, timedelta, timezone
 import secrets
 from urllib.parse import urlencode
 
@@ -24,9 +25,14 @@ def google_configured() -> bool:
 
 
 def make_state() -> str:
-    # Server-signed CSRF state so the callback can prove we issued the redirect.
+    # Server-signed short-lived CSRF state so the callback can prove we issued the redirect.
+    now = datetime.now(timezone.utc)
     return jose_jwt.encode(
-        {"type": "oauth_state", "nonce": secrets.token_urlsafe(8)},
+        {
+            "type": "oauth_state",
+            "nonce": secrets.token_urlsafe(8),
+            "exp": now + timedelta(minutes=10),
+        },
         settings.secret_key,
         algorithm=settings.algorithm,
     )
@@ -38,10 +44,9 @@ def verify_state(state: str) -> bool:
             state,
             settings.secret_key,
             algorithms=[settings.algorithm],
-            options={"verify_exp": False},
         )
         return payload.get("type") == "oauth_state"
-    except Exception:  # noqa: BLE001 - malformed/signed states are rejected
+    except Exception:  # noqa: BLE001 - malformed/expired/forged states are rejected
         return False
 
 

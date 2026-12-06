@@ -40,8 +40,13 @@ export default function Footer() {
               Discover the best products at unbeatable prices. Quality, speed, and trust — all in one place.
             </p>
             <div className="flex gap-3 mt-5">
-              {[FiInstagram, FiTwitter, FiFacebook, FiMail].map((Icon, i) => (
-                <a key={i} href="/"
+              {[
+                { Icon: FiInstagram, label: 'Instagram' },
+                { Icon: FiTwitter,   label: 'Twitter' },
+                { Icon: FiFacebook,  label: 'Facebook' },
+                { Icon: FiMail,      label: 'Email' },
+              ].map(({ Icon, label }) => (
+                <a key={label} href="/" aria-label={label}
                   className="w-9 h-9 rounded-full bg-gray-800 hover:bg-primary-600 flex items-center justify-center transition-colors">
                   <Icon size={16} />
                 </a>

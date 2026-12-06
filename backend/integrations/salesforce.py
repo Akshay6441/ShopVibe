@@ -18,7 +18,7 @@ The sync is idempotent: order.salesforce_id (and the user's sf_contact_id /
 sf_account_id) are persisted locally, so re-syncing an existing record updates
 it (PATCH) instead of creating a duplicate.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import quote
 
@@ -44,7 +44,7 @@ def sf_configured() -> bool:
 def _login() -> Optional[dict]:
     if not sf_configured():
         return None
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     cached = _token_cache.get("token")
     if cached and _token_cache.get("expires_at") and now < _token_cache["expires_at"]:
         return cached

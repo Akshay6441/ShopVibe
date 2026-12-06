@@ -1,11 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiTrash2, FiMinus, FiPlus, FiArrowRight, FiShoppingBag, FiTag } from 'react-icons/fi';
 import useCartStore from '../store/cartStore';
 import { useAuth } from '../context/AuthContext';
 import EmptyState from '../components/common/EmptyState';
 import PageHeader from '../components/common/PageHeader';
+import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { FALLBACK_IMAGE, handleImgError } from '../utils/imageFallback';
+
+const PROMO_CODES = {
+  SAVE10: { type: 'percent', value: 10, label: '10% off' },
+  WELCOME15: { type: 'percent', value: 15, label: '15% off' },
+  FREESHIP: { type: 'shipping', value: 0, label: 'Free shipping' },
+};
 
 // ── Cart Item Row ─────────────────────────────────────────────────────────────
 function CartItem({ item }) {
@@ -21,7 +29,7 @@ function CartItem({ item }) {
       {/* Image */}
       <Link to={`/product/${product.slug}`}
         className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-gray-50 shrink-0 border border-gray-100">
-        <img src={product.image_url || 'https://via.placeholder.com/100'}
+        <img src={product.image_url || FALLBACK_IMAGE} onError={handleImgError}
           alt={product.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
       </Link>
 
@@ -78,10 +86,35 @@ function CartItem({ item }) {
 
 // ── Order Summary ─────────────────────────────────────────────────────────────
 function OrderSummary({ items, onCheckout }) {
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
+
   const subtotal = items.reduce((s, i) => s + (i.product?.price || 0) * i.quantity, 0);
-  const shipping = subtotal >= 50 ? 0 : 7.99;
-  const tax = subtotal * 0.08;
-  const total = subtotal + shipping + tax;
+  const discount = appliedPromo?.type === 'percent' ? subtotal * (appliedPromo.value / 100) : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discount);
+  const shipping = appliedPromo?.type === 'shipping' || subtotal >= 50 ? 0 : 7.99;
+  const tax = discountedSubtotal * 0.08;
+  const total = discountedSubtotal + shipping + tax;
+
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    const code = promoInput.trim().toUpperCase();
+    if (!code) {
+      setPromoError('Enter a promo code');
+      return;
+    }
+    const promo = PROMO_CODES[code];
+    if (!promo) {
+      setAppliedPromo(null);
+      setPromoError(`Invalid promo code "${code}"`);
+      toast.error('Invalid promo code');
+      return;
+    }
+    setPromoError('');
+    setAppliedPromo({ code, ...promo });
+    toast.success(`Promo "${code}" applied (${promo.label})!`);
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-card p-6 sticky top-24">
@@ -94,6 +127,12 @@ function OrderSummary({ items, onCheckout }) {
           <span>Subtotal ({items.reduce((s, i) => s + i.quantity, 0)} items)</span>
           <span className="font-medium text-gray-800">${subtotal.toFixed(2)}</span>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-green-600">
+            <span>Discount ({appliedPromo.code})</span>
+            <span className="font-medium">-${discount.toFixed(2)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-gray-600">
           <span>Shipping</span>
           <span className={clsx('font-medium', shipping === 0 ? 'text-green-600' : 'text-gray-800')}>
@@ -116,13 +155,28 @@ function OrderSummary({ items, onCheckout }) {
       </div>
 
       {/* Promo code */}
-      <div className="flex gap-2 mb-5">
-        <div className="relative flex-1">
-          <FiTag size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input placeholder="Promo code" className="input pl-8 py-2 text-sm" />
+      <form onSubmit={handleApplyPromo} className="mb-5">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <FiTag size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={promoInput}
+              onChange={(e) => { setPromoInput(e.target.value); setPromoError(''); }}
+              placeholder="Promo code (e.g. SAVE10)"
+              aria-label="Promo code"
+              className="input pl-8 py-2 text-sm"
+            />
+          </div>
+          <button type="submit" className="btn-secondary py-2 px-4 text-sm">Apply</button>
         </div>
-        <button className="btn-secondary py-2 px-4 text-sm">Apply</button>
-      </div>
+        {promoError && <p className="text-xs text-red-500 mt-1.5">{promoError}</p>}
+        {appliedPromo && !promoError && (
+          <div className="flex items-center justify-between text-xs text-green-600 mt-1.5">
+            <span>Applied {appliedPromo.code} ({appliedPromo.label})</span>
+            <button type="button" onClick={() => { setAppliedPromo(null); setPromoInput(''); }} className="underline">Remove</button>
+          </div>
+        )}
+      </form>
 
       <button onClick={onCheckout} className="btn-primary w-full py-3 text-base gap-2 justify-center">
         Proceed to Checkout <FiArrowRight size={18} />

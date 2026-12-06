@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import useCartStore from '../../store/cartStore';
 import useWishlistStore from '../../store/wishlistStore';
 import clsx from 'clsx';
+import { FALLBACK_IMAGE, handleImgError } from '../../utils/imageFallback';
 
 export default function ProductCard({ product }) {
   const { isAuthenticated } = useAuth();
@@ -27,19 +28,22 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <Link to={`/product/${product.slug}`}
+    <div
       className={clsx(
-        'group block card overflow-hidden animate-fade-in',
+        'group relative card overflow-hidden animate-fade-in',
         product.is_featured && !discount && 'ring-2 ring-primary-200'
       )}>
       {/* Image */}
       <div className="product-img-wrap">
-        <img
-          src={product.image_url || 'https://via.placeholder.com/400x400?text=No+Image'}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
+        <Link to={`/product/${product.slug}`} className="block w-full h-full">
+          <img
+            src={product.image_url || FALLBACK_IMAGE}
+            onError={handleImgError}
+            alt={product.name}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        </Link>
         {/* Badges — single pill top-left, no stacking */}
         <div className="absolute top-3 left-3">
           {product.stock_quantity === 0 ? (
@@ -60,12 +64,13 @@ export default function ProductCard({ product }) {
         </div>
         {/* Wishlist */}
         <button
+          type="button"
           onClick={handleWishlist}
           className={clsx(
             'absolute top-3 right-3 w-8 h-8 rounded-full shadow flex items-center justify-center transition-all',
             isWishlisted
               ? 'bg-red-500 text-white opacity-100'
-              : 'bg-white text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100'
+              : 'bg-white text-gray-400 hover:text-red-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
           )}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >
@@ -80,9 +85,11 @@ export default function ProductCard({ product }) {
             {product.category.name}
           </p>
         )}
-        <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 leading-snug group-hover:text-primary-600 transition-colors">
-          {product.name}
-        </h3>
+        <Link to={`/product/${product.slug}`}>
+          <h3 className="text-sm font-semibold text-gray-800 line-clamp-2 leading-snug group-hover:text-primary-600 transition-colors">
+            {product.name}
+          </h3>
+        </Link>
 
         {/* Rating */}
         <div className="flex items-center gap-1.5 mt-2">
@@ -107,6 +114,7 @@ export default function ProductCard({ product }) {
             )}
           </div>
           <button
+            type="button"
             onClick={handleAddToCart}
             disabled={product.stock_quantity === 0}
             className={clsx(
@@ -121,6 +129,6 @@ export default function ProductCard({ product }) {
           </button>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

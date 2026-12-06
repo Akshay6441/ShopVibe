@@ -14,6 +14,7 @@ import StarRating from '../components/common/StarRating';
 import Spinner from '../components/common/Spinner';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { FALLBACK_IMAGE, handleImgError } from '../utils/imageFallback';
 
 // ── Image Gallery ─────────────────────────────────────────────────────────────
 function ImageGallery({ product }) {
@@ -26,14 +27,14 @@ function ImageGallery({ product }) {
     }
   })();
 
-  const allImages = images.length ? images : ['https://via.placeholder.com/600x600?text=No+Image'];
+  const allImages = images.length ? images : [FALLBACK_IMAGE];
   const [selected, setSelected] = useState(0);
 
   return (
     <div className="flex flex-col gap-4">
       {/* Main image */}
       <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 shadow-card">
-        <img src={allImages[selected]} alt={product.name}
+        <img src={allImages[selected]} onError={handleImgError} alt={product.name}
           className="w-full h-full object-cover transition-opacity duration-300" />
       </div>
       {/* Thumbnails */}
@@ -87,7 +88,8 @@ function ReviewsSection({ productId, rating, reviewCount }) {
     }
   };
 
-  // Rating distribution
+  // Rating distribution (computed from loaded reviews)
+  const actualCount = reviews.length;
   const dist = [5, 4, 3, 2, 1].map((s) => ({
     star: s,
     count: reviews.filter((r) => r.rating === s).length,
@@ -97,7 +99,7 @@ function ReviewsSection({ productId, rating, reviewCount }) {
     <div className="mt-16">
       <h2 className="text-2xl font-bold text-gray-900 mb-8">
         Customer Reviews
-        <span className="text-sm font-normal text-gray-400 ml-3">({reviewCount} reviews)</span>
+        <span className="text-sm font-normal text-gray-400 ml-3">({actualCount} verified)</span>
       </h2>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 mb-10">
@@ -105,7 +107,7 @@ function ReviewsSection({ productId, rating, reviewCount }) {
         <div className="card p-6 flex flex-col items-center text-center gap-3">
           <p className="text-6xl font-bold text-gray-900">{rating.toFixed(1)}</p>
           <StarRating value={Math.round(rating)} readOnly size={24} />
-          <p className="text-sm text-gray-500">{reviewCount} reviews</p>
+          <p className="text-sm text-gray-500">{actualCount} verified reviews</p>
           <div className="w-full space-y-2 mt-2">
             {dist.map(({ star, count }) => (
               <div key={star} className="flex items-center gap-2 text-xs">
@@ -113,7 +115,7 @@ function ReviewsSection({ productId, rating, reviewCount }) {
                 <FiStar size={10} className="text-amber-400" />
                 <div className="flex-1 bg-gray-100 rounded-full h-2">
                   <div className="bg-amber-400 h-2 rounded-full transition-all"
-                    style={{ width: reviewCount ? `${(count / reviewCount) * 100}%` : '0%' }} />
+                    style={{ width: actualCount ? `${(count / actualCount) * 100}%` : '0%' }} />
                 </div>
                 <span className="w-5 text-gray-400">{count}</span>
               </div>

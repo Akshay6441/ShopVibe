@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Layout from './components/layout/Layout';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
@@ -17,6 +17,15 @@ import OrdersPage        from './pages/OrdersPage';
 import ProfilePage       from './pages/ProfilePage';
 import AdminPage         from './pages/AdminPage';
 import WishlistPage      from './pages/WishlistPage';
+
+// ── Scroll to top on route change ─────────────────────────────────────────────
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 // ── Layout wrapper that renders <Outlet> inside ───────────────────────────────
 function LayoutWrapper() {
@@ -45,6 +54,7 @@ function NotFoundPage() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <Routes>
           {/* Auth pages — standalone (no Navbar/Footer) */}

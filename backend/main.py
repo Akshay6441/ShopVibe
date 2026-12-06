@@ -12,13 +12,13 @@ except ImportError:
     stripe = None
 from contextlib import asynccontextmanager
 import threading
-from fastapi import FastAPI, HTTPException, Depends, Query, Request
+from fastapi import FastAPI, HTTPException, Depends, Query, Request, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from sqlalchemy import or_, func, text as _sql
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from typing import List, Optional
-from database import engine, get_db, Base, DATABASE_URL, IS_POSTGRES, IS_SQLITE, register_db_init
+from database import engine, get_db, SessionLocal, Base, DATABASE_URL, IS_POSTGRES, IS_SQLITE, register_db_init
 import models
 import schemas
 import google_oauth
@@ -113,6 +113,8 @@ def _migrate(db_engine) -> None:
 
 @asynccontextmanager
 async def lifespan(app_instance):  # noqa: F841
+    if settings.app_env == "production" and settings.secret_key == "change-me":
+        raise RuntimeError("SECRET_KEY must be set to a strong random value in production")
     # DB init + seeding only in prod/dev — never during tests (test env
     # creates its own schema via conftest, seeding would pollute it)
     if settings.app_env != "test":
@@ -152,9 +154,10 @@ def metrics():
 # ── Auth ──────────────────────────────────────────────────────────────────────
 @app.post("/api/auth/register", response_model=schemas.Token, status_code=201, tags=["Auth"])
 def register(payload: schemas.UserRegister, db: Session = Depends(get_db)):
-    if db.query(models.User).filter(models.User.email == payload.email).first():
+    email = payload.email.strip().lower()
+    if db.query(models.User).filter(func.lower(models.User.email) == email).first():
         raise HTTPException(400, "Email already registered")
-    user = models.User(name=payload.name, email=payload.email,
+    user = models.User(name=payload.name, email=email,
                        hashed_password=hash_password(payload.password))
     db.add(user); db.commit(); db.refresh(user)
     token = create_access_token({"sub": str(user.id)})
@@ -163,7 +166,8 @@ def register(payload: schemas.UserRegister, db: Session = Depends(get_db)):
 
 @app.post("/api/auth/login", response_model=schemas.Token, tags=["Auth"])
 def login(payload: schemas.UserLogin, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.email == payload.email).first()
+    email = payload.email.strip().lower()
+    user = db.query(models.User).filter(func.lower(models.User.email) == email).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(401, "Invalid email or password")
     if not user.is_active:
@@ -224,7 +228,7 @@ def google_callback(code: str, state: str = "", db: Session = Depends(get_db)):
     elif not user.is_active:
         return RedirectResponse(f"{settings.frontend_url}/login?error=account_deactivated", status_code=302)
     token = create_access_token({"sub": str(user.id)})
-    return RedirectResponse(f"{settings.frontend_url}/oauth/callback?token={token}", status_code=302)
+    return RedirectResponse(f"{settings.frontend_url}/oauth/callback#token={token}", status_code=302)
 
 # ── Categories ──────────────────────────────────────────────────────────────────
 @app.get("/api/categories", response_model=List[schemas.CategoryOut], tags=["Categories"])
@@ -329,12 +333,13 @@ def add_to_cart(payload: schemas.CartItemCreate, db: Session = Depends(get_db),
     product = db.query(models.Product).filter(models.Product.id == payload.product_id,
                                                models.Product.is_active == True).first()  # noqa: E712
     if not product: raise HTTPException(404, "Product not found")
-    if product.stock_quantity < payload.quantity:
-        raise HTTPException(400, f"Only {product.stock_quantity} units in stock")
     existing = db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id,
                                                  models.CartItem.product_id == payload.product_id).first()
+    new_qty = (existing.quantity if existing else 0) + payload.quantity
+    if product.stock_quantity < new_qty:
+        raise HTTPException(400, f"Only {product.stock_quantity} units in stock")
     if existing:
-        existing.quantity += payload.quantity; db.commit(); db.refresh(existing); return existing
+        existing.quantity = new_qty; db.commit(); db.refresh(existing); return existing
     item = models.CartItem(user_id=current_user.id, **payload.model_dump())
     db.add(item); db.commit(); db.refresh(item)
     return item
@@ -345,6 +350,10 @@ def update_cart(item_id: int, payload: schemas.CartItemUpdate, db: Session = Dep
     item = db.query(models.CartItem).filter(models.CartItem.id == item_id,
                                              models.CartItem.user_id == current_user.id).first()
     if not item: raise HTTPException(404, "Cart item not found")
+    if not item.product or not item.product.is_active:
+        raise HTTPException(400, "Product is no longer available")
+    if item.product.stock_quantity < payload.quantity:
+        raise HTTPException(400, f"Only {item.product.stock_quantity} units in stock")
     item.quantity = payload.quantity; db.commit(); db.refresh(item)
     return item
 
@@ -361,28 +370,55 @@ def clear_cart(db: Session = Depends(get_db), current_user: models.User = Depend
     db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).delete()
     db.commit()
 
+def _sync_order_bg(order_id: int) -> None:
+    """Sync an order to Salesforce in a background task with its own DB session."""
+    if not salesforce.sf_configured():
+        return
+    with SessionLocal() as bg_db:
+        order = bg_db.query(models.Order).filter(models.Order.id == order_id).first()
+        if order:
+            salesforce.sync_order(order, bg_db)
+
+
 # ── Orders ───────────────────────────────────────────────────────────────────────
 @app.post("/api/orders", response_model=schemas.OrderOut, status_code=201, tags=["Orders"])
-def create_order(payload: schemas.OrderCreate, db: Session = Depends(get_db),
+def create_order(payload: schemas.OrderCreate, background_tasks: BackgroundTasks,
+                 db: Session = Depends(get_db),
                  current_user: models.User = Depends(get_current_user)):
     cart = db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).all()
     if not cart: raise HTTPException(400, "Cart is empty")
-    total = sum(i.product.price * i.quantity for i in cart)
+    product_ids = [i.product_id for i in cart]
+    products_by_id = {
+        p.id: p
+        for p in db.query(models.Product)
+        .filter(models.Product.id.in_(product_ids))
+        .with_for_update()
+        .all()
+    }
+    for item in cart:
+        prod = products_by_id.get(item.product_id)
+        if not prod or not prod.is_active:
+            raise HTTPException(400, f"Product #{item.product_id} is no longer available")
+        if prod.stock_quantity < item.quantity:
+            raise HTTPException(400, f"Insufficient stock for {prod.name} (only {prod.stock_quantity} left)")
+    total = round(sum(products_by_id[i.product_id].price * i.quantity for i in cart), 2)
     order = models.Order(user_id=current_user.id, total_amount=total, **payload.model_dump())
     db.add(order); db.flush()
     for item in cart:
+        prod = products_by_id[item.product_id]
         db.add(models.OrderItem(order_id=order.id, product_id=item.product_id,
-                                quantity=item.quantity, unit_price=item.product.price))
-        item.product.stock_quantity = max(0, item.product.stock_quantity - item.quantity)
+                                quantity=item.quantity, unit_price=prod.price))
+        prod.stock_quantity -= item.quantity
     db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).delete()
     db.commit(); db.refresh(order)
     logger.info("Order #%d created by user %d — $%.2f", order.id, current_user.id, total)
-    salesforce.sync_order(order, db)
+    background_tasks.add_task(_sync_order_bg, order.id)
     return order
 
 @app.get("/api/orders", response_model=List[schemas.OrderOut], tags=["Orders"])
 def list_my_orders(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    return db.query(models.Order).filter(models.Order.user_id == current_user.id)\
+    return db.query(models.Order).options(selectinload(models.Order.items).selectinload(models.OrderItem.product))\
+             .filter(models.Order.user_id == current_user.id)\
              .order_by(models.Order.created_at.desc()).all()
 
 @app.get("/api/orders/{order_id}", response_model=schemas.OrderOut, tags=["Orders"])
@@ -397,10 +433,13 @@ def get_order(order_id: int, db: Session = Depends(get_db),
 @app.post("/api/payments/create-session", response_model=schemas.StripeSessionOut, tags=["Payments"])
 def create_stripe_session(order_id: int, db: Session = Depends(get_db),
                           current_user: models.User = Depends(get_current_user)):
+    if stripe is None or not settings.stripe_secret_key or settings.stripe_secret_key == "sk_test_placeholder":
+        raise HTTPException(503, "Stripe is not configured on the server")
     order = db.query(models.Order).filter(models.Order.id == order_id,
                                            models.Order.user_id == current_user.id).first()
     if not order: raise HTTPException(404, "Order not found")
     if order.payment_status == "paid": raise HTTPException(400, "Already paid")
+    frontend_base = settings.frontend_url.rstrip("/")
     try:
         session = stripe.checkout.Session.create(
             payment_method_types=["card"],
@@ -409,12 +448,12 @@ def create_stripe_session(order_id: int, db: Session = Depends(get_db),
                     "currency": "usd",
                     "product_data": {"name": item.product.name,
                                      "images": [item.product.image_url] if item.product.image_url else []},
-                    "unit_amount": int(item.unit_price * 100),
+                    "unit_amount": round(item.unit_price * 100),
                 }, "quantity": item.quantity,
             } for item in order.items],
             mode="payment",
-            success_url="http://localhost/orders?paid=true",
-            cancel_url="http://localhost/orders",
+            success_url=f"{frontend_base}/orders?paid=true",
+            cancel_url=f"{frontend_base}/orders",
             metadata={"order_id": str(order.id)},
         )
         order.stripe_session_id = session.id; db.commit()
@@ -424,7 +463,10 @@ def create_stripe_session(order_id: int, db: Session = Depends(get_db),
         raise HTTPException(502, "Payment service unavailable")
 
 @app.post("/api/payments/webhook", tags=["Payments"])
-async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+async def stripe_webhook(request: Request, background_tasks: BackgroundTasks,
+                         db: Session = Depends(get_db)):
+    if stripe is None:
+        raise HTTPException(503, "Stripe is not configured on the server")
     payload = await request.body()
     sig = request.headers.get("stripe-signature", "")
     try:
@@ -439,7 +481,7 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
             order.payment_status = "paid"; order.status = models.OrderStatus.processing
             db.commit()
             logger.info("Payment confirmed for order #%d", order.id)
-            salesforce.sync_order(order, db)
+            background_tasks.add_task(_sync_order_bg, order.id)
     return {"received": True}
 
 # ── Wishlist ────────────────────────────────────────────────────────────────────
@@ -491,12 +533,23 @@ def get_related(product_id: int, limit: int = Query(4, ge=1, le=12), db: Session
     product = db.query(models.Product).filter(models.Product.id == product_id).first()
     if not product: raise HTTPException(404, "Product not found")
     tag_list = [t.strip() for t in (product.tags or "").split(",") if t.strip()]
-    scored = [(len(set(tag_list) & set([t.strip() for t in (p.tags or "").split(",") if t.strip()])), p)
-              for p in db.query(models.Product).filter(models.Product.id != product_id,
-                                                        models.Product.is_active == True).all()  # noqa: E712
-              if set(tag_list) & set([t.strip() for t in (p.tags or "").split(",") if t.strip()])]
-    scored.sort(key=lambda x: x[0], reverse=True)
-    top = [p for _, p in scored[:limit]]
+    top: list[models.Product] = []
+    if tag_list:
+        tag_filters = [models.Product.tags.ilike(f"%{t}%") for t in tag_list]
+        candidates = (
+            db.query(models.Product)
+            .filter(models.Product.id != product_id, models.Product.is_active == True, or_(*tag_filters))  # noqa: E712
+            .limit(50)
+            .all()
+        )
+        tag_set = set(tag_list)
+        scored = [
+            (len(tag_set & {t.strip() for t in (p.tags or "").split(",") if t.strip()}), p)
+            for p in candidates
+        ]
+        scored = [(score, p) for score, p in scored if score > 0]
+        scored.sort(key=lambda x: x[0], reverse=True)
+        top = [p for _, p in scored[:limit]]
     if len(top) < limit and product.category_id:
         eids = {p.id for p in top} | {product_id}
         top.extend(db.query(models.Product).filter(models.Product.category_id == product.category_id,
@@ -507,16 +560,21 @@ def get_related(product_id: int, limit: int = Query(4, ge=1, le=12), db: Session
 
 # ── Admin ───────────────────────────────────────────────────────────────────────
 @app.get("/api/admin/orders", response_model=List[schemas.OrderOut], tags=["Admin"])
-def admin_list_orders(db: Session = Depends(get_db), _: models.User = Depends(get_current_admin)):
-    return db.query(models.Order).order_by(models.Order.created_at.desc()).all()
+def admin_list_orders(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500),
+                      db: Session = Depends(get_db), _: models.User = Depends(get_current_admin)):
+    return db.query(models.Order)\
+             .options(selectinload(models.Order.items).selectinload(models.OrderItem.product))\
+             .order_by(models.Order.created_at.desc())\
+             .offset(skip).limit(limit).all()
 
 @app.put("/api/admin/orders/{order_id}/status", response_model=schemas.OrderOut, tags=["Admin"])
 def admin_update_order(order_id: int, payload: schemas.OrderStatusUpdate,
+                       background_tasks: BackgroundTasks,
                        db: Session = Depends(get_db), _: models.User = Depends(get_current_admin)):
     order = db.query(models.Order).filter(models.Order.id == order_id).first()
     if not order: raise HTTPException(404, "Order not found")
     order.status = payload.status; db.commit(); db.refresh(order)
-    salesforce.sync_order(order, db)
+    background_tasks.add_task(_sync_order_bg, order.id)
     return order
 
 @app.get("/api/admin/stats", response_model=schemas.AdminStats, tags=["Admin"])
@@ -553,11 +611,12 @@ def create_ticket(payload: schemas.SupportTicketCreate, db: Session = Depends(ge
     return ticket
 
 @app.get("/api/tickets", response_model=List[schemas.SupportTicketOut], tags=["Tickets"])
-def list_my_tickets(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def list_my_tickets(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500),
+                    db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     qry = db.query(models.SupportTicket)
     if current_user.role != models.UserRole.admin:
         qry = qry.filter(models.SupportTicket.user_id == current_user.id)
-    return qry.order_by(models.SupportTicket.created_at.desc()).all()
+    return qry.order_by(models.SupportTicket.created_at.desc()).offset(skip).limit(limit).all()
 
 @app.put("/api/tickets/{ticket_id}", response_model=schemas.SupportTicketOut, tags=["Tickets"])
 def update_ticket(ticket_id: int, payload: schemas.TicketStatusUpdate,
@@ -592,11 +651,12 @@ async def serve_root():
 async def serve_spa_catchall(full_path: str):
     if full_path.startswith("api/") or full_path == "api" or full_path.startswith("metrics"):
         raise HTTPException(status_code=404, detail="Not Found")
-    file_path = os.path.join(_FRONTEND_BUILD, full_path)
-    if full_path and os.path.isfile(file_path):
+    build_root = os.path.realpath(_FRONTEND_BUILD)
+    file_path = os.path.realpath(os.path.join(build_root, full_path))
+    if full_path and file_path.startswith(build_root + os.sep) and os.path.isfile(file_path):
         from fastapi.responses import FileResponse
         return FileResponse(file_path)
-    index_path = os.path.join(_FRONTEND_BUILD, "index.html")
+    index_path = os.path.join(build_root, "index.html")
     if os.path.isfile(index_path):
         from fastapi.responses import FileResponse
         return FileResponse(index_path)
