@@ -647,13 +647,15 @@ async def serve_root():
 
 @app.get("/{full_path:path}", include_in_schema=False)
 async def serve_spa_catchall(full_path: str):
-    if full_path.startswith(("api/", "metrics", "static/")) or full_path == "api":
+    if full_path.startswith(("api/", "metrics")) or full_path == "api":
         raise HTTPException(status_code=404, detail="Not Found")
     build_root = os.path.realpath(_FRONTEND_BUILD)
     file_path = os.path.realpath(os.path.join(build_root, full_path))
     if full_path and file_path.startswith(build_root + os.sep) and os.path.isfile(file_path):
         from fastapi.responses import FileResponse
         return FileResponse(file_path)
+    if full_path.startswith("static/"):
+        raise HTTPException(status_code=404, detail="Not Found")
     index_path = os.path.join(build_root, "index.html")
     if os.path.isfile(index_path):
         from fastapi.responses import FileResponse
